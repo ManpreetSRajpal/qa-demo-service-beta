@@ -45,7 +45,7 @@ jobs:
 
   Deploy:
     needs: Setup
-    uses: YOUR_GITHUB_USERNAME/qa-demo-actions-hub/.github/workflows/deploy.yaml@main
+    uses: ManpreetSRajpal/qa-demo-actions-hub/.github/workflows/deploy.yaml@main
     with:
       serviceName: service-beta
       operation: ${{ needs.Setup.outputs.operation }}
