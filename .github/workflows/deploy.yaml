@@ -1,0 +1,59 @@
+name: deploy
+
+# Deploys service-beta through the shared hub workflow. Runs on every push to main, or by hand.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Predeploy or Deploy.
+        type: choice
+        options: [Predeploy, Deploy]
+        default: Deploy
+      environment:
+        description: Environment.
+        type: choice
+        options: [demo, staging]
+        default: demo
+
+permissions:
+  contents: read
+
+jobs:
+  Setup:
+    runs-on: ubuntu-latest
+    outputs:
+      environment: ${{ steps.resolve.outputs.environment }}
+      operation: ${{ steps.resolve.outputs.operation }}
+    steps:
+      - name: Resolve deploy parameters
+        id: resolve
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_ENVIRONMENT: ${{ inputs.environment }}
+          INPUT_OPERATION: ${{ inputs.operation }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            echo "environment=$INPUT_ENVIRONMENT" >> "$GITHUB_OUTPUT"
+            echo "operation=$INPUT_OPERATION" >> "$GITHUB_OUTPUT"
+          else
+            echo "environment=demo" >> "$GITHUB_OUTPUT"
+            echo "operation=Deploy" >> "$GITHUB_OUTPUT"
+          fi
+
+  Deploy:
+    needs: Setup
+    uses: YOUR_GITHUB_USERNAME/qa-demo-actions-hub/.github/workflows/deploy.yaml@main
+    with:
+      serviceName: service-beta
+      operation: ${{ needs.Setup.outputs.operation }}
+      environment: ${{ needs.Setup.outputs.environment }}
+      runSmoke: true
+
+  Postdeploy:
+    needs: [Setup, Deploy]
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Finished the deploy of service-beta"
